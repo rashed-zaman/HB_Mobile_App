@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import '../models/item_category_option.dart';
 import '../models/product.dart';
 import 'auth_session.dart';
 import 'bound_device_store.dart';
@@ -44,6 +45,7 @@ class InventoryService {
     required int page,
     required int size,
     String search = '',
+    int? subGroupId,
   }) async {
     final terminalCode = await resolvePosTerminalCode();
     if (terminalCode == null || terminalCode.trim().isEmpty) {
@@ -57,22 +59,11 @@ class InventoryService {
       size: size,
       query: search,
       storeId: AuthSession.defaultStoreId,
+      subGroupId: subGroupId,
+      organizationId: AuthSession.defaultOrganizationId,
     );
 
-    var deviceId = AuthSession.deviceUuid?.trim();
-    if (deviceId == null || deviceId.isEmpty) {
-      deviceId = await getSavedDeviceIdForLogin();
-    }
-
-    final headers = <String, String>{
-      'Accept': 'application/json',
-      'X-Pos-Terminal-Code': terminalCode.trim(),
-      if (deviceId != null && deviceId.isNotEmpty) 'X-Device-Id': deviceId,
-    };
-    final auth = AuthSession.authorizationHeader;
-    if (auth != null) {
-      headers['Authorization'] = auth;
-    }
+    final headers = await _buildMobileHeaders(terminalCode);
 
     try {
       final response = await _client
@@ -98,6 +89,87 @@ class InventoryService {
     } on FormatException {
       throw const InventoryException('Invalid server response.');
     }
+  }
+
+  Future<List<ItemCategoryOption>> fetchCategorySubGroups() async {
+    final organizationId = AuthSession.defaultOrganizationId;
+    if (organizationId == null || organizationId <= 0) {
+      throw const InventoryException('Organization not found. Please sign in again.');
+    }
+
+    final terminalCode = await resolvePosTerminalCode();
+    if (terminalCode == null || terminalCode.trim().isEmpty) {
+      throw const InventoryException(
+        'No POS terminal assigned. Bind device or contact admin.',
+      );
+    }
+
+    final uri = ApiConfig.expressCategorySubGroups(organizationId: organizationId);
+    final headers = await _buildMobileHeaders(terminalCode);
+
+    try {
+      final response = await _client
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 30));
+
+      final body = response.body;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final err = _tryParseError(body);
+        throw InventoryException(
+          err ?? 'Could not load categories (${response.statusCode}).',
+        );
+      }
+
+      final decoded = jsonDecode(body);
+      return _parseCategoryList(decoded);
+    } on TimeoutException {
+      throw const InventoryException('Request timed out. Please try again.');
+    } on http.ClientException catch (e) {
+      debugPrint('Category API connection error: ${e.message}');
+      throw InventoryException('Unable to connect: ${e.message}');
+    } on FormatException {
+      throw const InventoryException('Invalid server response.');
+    }
+  }
+
+  Future<Map<String, String>> _buildMobileHeaders(String terminalCode) async {
+    var deviceId = AuthSession.deviceUuid?.trim();
+    if (deviceId == null || deviceId.isEmpty) {
+      deviceId = await getSavedDeviceIdForLogin();
+    }
+
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'X-Pos-Terminal-Code': terminalCode.trim(),
+      if (deviceId != null && deviceId.isNotEmpty) 'X-Device-Id': deviceId,
+    };
+    final auth = AuthSession.authorizationHeader;
+    if (auth != null) {
+      headers['Authorization'] = auth;
+    }
+    return headers;
+  }
+
+  List<ItemCategoryOption> _parseCategoryList(dynamic decoded) {
+    if (decoded is! Map<String, dynamic>) {
+      throw const InventoryException('Unexpected response format.');
+    }
+
+    if (decoded['status'] == false) {
+      final msg = decoded['message']?.toString() ?? 'Could not load categories.';
+      throw InventoryException(msg);
+    }
+
+    final data = decoded['data'];
+    if (data is! List) {
+      return const [];
+    }
+
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(ItemCategoryOption.fromJson)
+        .where((c) => c.id > 0 && c.name.isNotEmpty)
+        .toList();
   }
 
   InventoryPageResult _parsePage(dynamic decoded) {

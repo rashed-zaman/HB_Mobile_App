@@ -113,6 +113,15 @@ class ApiConfig {
     );
   }
 
+  /// GET `/api/mobile/sales/pos/express/category-sub-groups?organizationId=`
+  static Uri expressCategorySubGroups({required int organizationId}) {
+    return endpoint('/api/mobile/sales/pos/express/category-sub-groups').replace(
+      queryParameters: <String, String>{
+        'organizationId': '$organizationId',
+      },
+    );
+  }
+
   /// GET `/api/mobile/sales/pos/express/items/search?query=&page=&size=&storeId=`
   ///
   /// Returns saleable POS items with store-scoped [availableQty].
@@ -121,6 +130,8 @@ class ApiConfig {
     required int size,
     String query = '',
     int? storeId,
+    int? subGroupId,
+    int? organizationId,
   }) {
     return endpoint('/api/mobile/sales/pos/express/items/search').replace(
       queryParameters: <String, String>{
@@ -128,6 +139,8 @@ class ApiConfig {
         'size': '$size',
         if (query.isNotEmpty) 'query': query,
         if (storeId != null) 'storeId': '$storeId',
+        if (subGroupId != null) 'subGroupId': '$subGroupId',
+        if (organizationId != null) 'organizationId': '$organizationId',
       },
     );
   }

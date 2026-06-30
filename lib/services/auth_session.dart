@@ -65,6 +65,9 @@ class AuthSession {
   /// Default store from login org mapping (order submit).
   static int? get defaultStoreId => defaultOrgMapping?.storeId;
 
+  /// Default organization from login org mapping (category filters).
+  static int? get defaultOrganizationId => defaultOrgMapping?.organizationId;
+
   /// Default location from login org mapping.
   static int? get defaultLocationId => defaultOrgMapping?.locationId;
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../models/item_category_option.dart';
 import '../models/product.dart';
 import '../services/inventory_service.dart';
 import 'quantity_bottom_sheet.dart'; // ← new import
@@ -27,11 +28,15 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
 
   Timer? _debounce;
   List<Product> _items = [];
+  List<ItemCategoryOption> _categories = [];
+  int? _selectedSubGroupId;
   int _currentPage = -1;
   bool _hasMore = true;
   bool _loading = false;
   bool _loadingMore = false;
+  bool _loadingCategories = false;
   String? _error;
+  String? _categoryError;
 
   @override
   void initState() {
@@ -40,8 +45,32 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusNode.requestFocus();
+      _loadCategories();
       _fetch(append: false);
     });
+  }
+
+  Future<void> _loadCategories() async {
+    setState(() {
+      _loadingCategories = true;
+      _categoryError = null;
+    });
+
+    try {
+      final categories = await _inventory.fetchCategorySubGroups();
+      if (!mounted) return;
+      setState(() {
+        _categories = categories;
+        _loadingCategories = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _categories = [];
+        _loadingCategories = false;
+        _categoryError = e is InventoryException ? e.message : e.toString();
+      });
+    }
   }
 
   @override
@@ -93,6 +122,7 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
         page: page,
         size: _pageSize,
         search: query,
+        subGroupId: _selectedSubGroupId,
       );
       if (!mounted) return;
       setState(() {
@@ -128,6 +158,12 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
   void _clearQuery() {
     _controller.clear();
     _focusNode.requestFocus();
+  }
+
+  void _onCategoryChanged(int? subGroupId) {
+    if (_selectedSubGroupId == subGroupId) return;
+    setState(() => _selectedSubGroupId = subGroupId);
+    _fetch(append: false);
   }
 
   Future<void> _retry() => _fetch(append: false);
@@ -208,76 +244,156 @@ class _SearchProductScreenState extends State<SearchProductScreen> {
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Container(
-        height: 52,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE0E0E0), width: 1.5),
-        ),
-        child: Row(
-          children: [
-            GestureDetector(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14),
-                child: Icon(
-                  Icons.arrow_back,
-                  size: 20,
-                  color: Color(0xFF555555),
-                ),
-              ),
-            ),
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                focusNode: _focusNode,
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: Color(0xFF1A1A2E),
-                  fontWeight: FontWeight.w500,
-                ),
-                decoration: const InputDecoration(
-                  hintText: 'Search by name or code…',
-                  hintStyle: TextStyle(
-                    color: Color(0xFFAAAAAA),
-                    fontWeight: FontWeight.w400,
-                    fontSize: 15,
-                  ),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.zero,
-                ),
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _fetch(append: false),
-              ),
-            ),
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _controller,
-              builder: (_, value, _) {
-                if (value.text.isEmpty) return const SizedBox(width: 10);
-                return GestureDetector(
-                  onTap: _clearQuery,
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 10),
-                    width: 26,
-                    height: 26,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFE8E8E8),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.close,
-                      size: 14,
-                      color: Color(0xFF666666),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
+      child: Row(
+        children: [
+          Expanded(flex: 8, child: _buildSearchField()),
+          const SizedBox(width: 8),
+          Expanded(flex: 4, child: _buildCategoryDropdown()),
+        ],
       ),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return Container(
+      height: 52,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE0E0E0), width: 1.5),
+      ),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14),
+              child: Icon(
+                Icons.arrow_back,
+                size: 20,
+                color: Color(0xFF555555),
+              ),
+            ),
+          ),
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              focusNode: _focusNode,
+              style: const TextStyle(
+                fontSize: 15,
+                color: Color(0xFF1A1A2E),
+                fontWeight: FontWeight.w500,
+              ),
+              decoration: const InputDecoration(
+                hintText: 'Search by name or code…',
+                hintStyle: TextStyle(
+                  color: Color(0xFFAAAAAA),
+                  fontWeight: FontWeight.w400,
+                  fontSize: 15,
+                ),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _fetch(append: false),
+            ),
+          ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _controller,
+            builder: (_, value, _) {
+              if (value.text.isEmpty) return const SizedBox(width: 10);
+              return GestureDetector(
+                onTap: _clearQuery,
+                child: Container(
+                  margin: const EdgeInsets.only(right: 10),
+                  width: 26,
+                  height: 26,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFE8E8E8),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    size: 14,
+                    color: Color(0xFF666666),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryDropdown() {
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE0E0E0), width: 1.5),
+      ),
+      child: _loadingCategories
+          ? const Center(
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          : DropdownButtonHideUnderline(
+              child: DropdownButton<int?>(
+                isExpanded: true,
+                isDense: true,
+                value: _selectedSubGroupId,
+                hint: const Text(
+                  'All',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF1A1A2E),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                icon: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                  color: Color(0xFF666666),
+                ),
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text(
+                      'All',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF1A1A2E),
+                      ),
+                    ),
+                  ),
+                  ..._categories.map(
+                    (category) => DropdownMenuItem<int?>(
+                      value: category.id,
+                      child: Text(
+                        category.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF1A1A2E),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: _categoryError != null && _categories.isEmpty
+                    ? null
+                    : _onCategoryChanged,
+              ),
+            ),
     );
   }
 
