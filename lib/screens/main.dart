@@ -72,15 +72,95 @@ class _POSScreenState extends State<POSScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _nameFocusNode = FocusNode();
+  final FocusNode _phoneFocusNode = FocusNode();
   final List<CartItem> _cartItems = [];
   Customer? _selectedCustomer;
   final PosShiftStatusWatcher _statusWatcher = PosShiftStatusWatcher.instance;
+  String? _nameError;
+  String? _phoneError;
+  bool _initialKeyboardScheduled = false;
 
   @override
   void initState() {
     super.initState();
     _statusWatcher.addListener(_onShiftStatusChanged);
     _statusWatcher.refresh();
+    _nameController.addListener(_onNameChanged);
+    _phoneController.addListener(_onPhoneChanged);
+    _nameFocusNode.addListener(_onNameFocusChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialKeyboardScheduled) return;
+    _initialKeyboardScheduled = true;
+    _scheduleInitialKeyboard();
+  }
+
+  void _onNameFocusChanged() {
+    if (!_nameFocusNode.hasFocus || !mounted) return;
+    _showSoftKeyboard();
+  }
+
+  void _scheduleInitialKeyboard() {
+    final route = ModalRoute.of(context);
+    final animation = route?.animation;
+
+    void openKeyboard() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future<void>.delayed(const Duration(milliseconds: 200), () {
+          _focusFieldAndShowKeyboard(_nameFocusNode);
+        });
+      });
+    }
+
+    if (animation == null ||
+        animation.status == AnimationStatus.completed ||
+        animation.status == AnimationStatus.dismissed) {
+      openKeyboard();
+      return;
+    }
+
+    void onRouteAnimationStatus(AnimationStatus status) {
+      if (status == AnimationStatus.completed) {
+        animation.removeStatusListener(onRouteAnimationStatus);
+        openKeyboard();
+      }
+    }
+
+    animation.addStatusListener(onRouteAnimationStatus);
+  }
+
+  Future<void> _showSoftKeyboard() async {
+    try {
+      await SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    } catch (_) {}
+  }
+
+  Future<void> _focusFieldAndShowKeyboard(FocusNode node) async {
+    if (!mounted) return;
+    FocusScope.of(context).requestFocus(node);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    if (!mounted || !node.hasFocus) return;
+    await _showSoftKeyboard();
+    // Retry once — some Android devices ignore the first show call.
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    if (!mounted || !node.hasFocus) return;
+    await _showSoftKeyboard();
+  }
+
+  void _onNameChanged() {
+    if (_nameError != null) {
+      setState(() => _nameError = null);
+    }
+  }
+
+  void _onPhoneChanged() {
+    if (_phoneError != null) {
+      setState(() => _phoneError = null);
+    }
   }
 
   void _onShiftStatusChanged() {
@@ -219,14 +299,38 @@ class _POSScreenState extends State<POSScreen> {
   // ── Checkout → Loading → PaymentScreen ─────────────────────────────────────
   void _checkout() {
     if (_cartItems.isEmpty) return;
+
+    final walkInName = _nameController.text.trim();
+    final walkInPhone = _phoneController.text.trim();
+
+    String? nameError;
+    String? phoneError;
+    if (walkInName.isEmpty) {
+      nameError = 'Please enter customer name';
+    }
+    if (walkInPhone.isEmpty) {
+      phoneError = 'Please enter mobile number';
+    }
+
+    if (nameError != null || phoneError != null) {
+      setState(() {
+        _nameError = nameError;
+        _phoneError = phoneError;
+      });
+      if (nameError != null) {
+        _focusFieldAndShowKeyboard(_nameFocusNode);
+      } else {
+        _focusFieldAndShowKeyboard(_phoneFocusNode);
+      }
+      return;
+    }
+
     final invoice = _invoiceNumber;
     final items = List<CartItem>.from(_cartItems);
     final lineItems = items.map((e) => e.toCheckoutLineItem()).toList();
     final total = _totalPayable;
     final totalItems = _totalItems;
     final selectedCustomer = _selectedCustomer;
-    final walkInName = _nameController.text.trim();
-    final walkInPhone = _phoneController.text.trim();
 
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -238,6 +342,8 @@ class _POSScreenState extends State<POSScreen> {
               _nameController.clear();
               _phoneController.clear();
               _selectedCustomer = null;
+              _nameError = null;
+              _phoneError = null;
             });
           },
           destinationBuilder: (onOrderSubmitted) => PaymentScreen(
@@ -271,6 +377,8 @@ class _POSScreenState extends State<POSScreen> {
       _selectedCustomer = customer;
       _nameController.text = customer.name;
       _phoneController.text = customer.phone;
+      _nameError = null;
+      _phoneError = null;
     });
   }
 
@@ -286,6 +394,11 @@ class _POSScreenState extends State<POSScreen> {
   @override
   void dispose() {
     _statusWatcher.removeListener(_onShiftStatusChanged);
+    _nameController.removeListener(_onNameChanged);
+    _phoneController.removeListener(_onPhoneChanged);
+    _nameFocusNode.removeListener(_onNameFocusChanged);
+    _nameFocusNode.dispose();
+    _phoneFocusNode.dispose();
     _nameController.dispose();
     _phoneController.dispose();
     _searchController.dispose();
@@ -302,6 +415,10 @@ class _POSScreenState extends State<POSScreen> {
             invoiceNumber: _invoiceNumber,
             nameController: _nameController,
             phoneController: _phoneController,
+            nameFocusNode: _nameFocusNode,
+            phoneFocusNode: _phoneFocusNode,
+            nameError: _nameError,
+            phoneError: _phoneError,
             selectedCustomer: _selectedCustomer,
             onCashCustomerTap: _openCustomerSearch,
             onMenuTap: () => showProfileSettingsSheet(context),
@@ -413,6 +530,10 @@ class _Header extends StatelessWidget {
   final String invoiceNumber;
   final TextEditingController nameController;
   final TextEditingController phoneController;
+  final FocusNode nameFocusNode;
+  final FocusNode phoneFocusNode;
+  final String? nameError;
+  final String? phoneError;
   final Customer? selectedCustomer;
   final VoidCallback onCashCustomerTap;
   final VoidCallback onMenuTap;
@@ -421,8 +542,12 @@ class _Header extends StatelessWidget {
     required this.invoiceNumber,
     required this.nameController,
     required this.phoneController,
+    required this.nameFocusNode,
+    required this.phoneFocusNode,
     required this.onCashCustomerTap,
     required this.onMenuTap,
+    this.nameError,
+    this.phoneError,
     this.selectedCustomer,
   });
 
@@ -516,17 +641,23 @@ class _Header extends StatelessWidget {
                   Expanded(
                     child: _HeaderField(
                       controller: nameController,
+                      focusNode: nameFocusNode,
+                      autofocus: true,
+                      errorText: nameError,
                       icon: Icons.person_outline_rounded,
                       hint: 'Add name',
                       keyboardType: TextInputType.text,
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
+                      onSubmitted: (_) => phoneFocusNode.requestFocus(),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _HeaderField(
                       controller: phoneController,
+                      focusNode: phoneFocusNode,
+                      errorText: phoneError,
                       icon: Icons.phone_outlined,
                       hint: 'Mobile number',
                       keyboardType: const TextInputType.numberWithOptions(
@@ -549,21 +680,29 @@ class _Header extends StatelessWidget {
 
 class _HeaderField extends StatelessWidget {
   final TextEditingController controller;
+  final FocusNode? focusNode;
+  final bool autofocus;
+  final String? errorText;
   final IconData icon;
   final String hint;
   final TextInputType keyboardType;
   final TextCapitalization textCapitalization;
   final TextInputAction textInputAction;
   final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onSubmitted;
 
   const _HeaderField({
     required this.controller,
     required this.icon,
     required this.hint,
     required this.keyboardType,
+    this.focusNode,
+    this.autofocus = false,
+    this.errorText,
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction = TextInputAction.done,
     this.inputFormatters,
+    this.onSubmitted,
   });
 
   @override
@@ -573,10 +712,13 @@ class _HeaderField extends StatelessWidget {
           color: Colors.white, borderRadius: BorderRadius.circular(12)),
       child: TextField(
         controller: controller,
+        focusNode: focusNode,
+        autofocus: autofocus,
         keyboardType: keyboardType,
         textCapitalization: textCapitalization,
         textInputAction: textInputAction,
         inputFormatters: inputFormatters,
+        onSubmitted: onSubmitted,
         style:
             const TextStyle(fontSize: 14, color: Color(0xFF1A1A2E)),
         decoration: InputDecoration(
@@ -584,6 +726,8 @@ class _HeaderField extends StatelessWidget {
           hintText: hint,
           hintStyle:
               const TextStyle(fontSize: 14, color: Color(0xFF8E8E93)),
+          errorText: errorText,
+          errorStyle: const TextStyle(fontSize: 11, height: 1.1),
           border: InputBorder.none,
           contentPadding:
               const EdgeInsets.symmetric(vertical: 13),
