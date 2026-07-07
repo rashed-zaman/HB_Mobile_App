@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../services/auth_session.dart';
 import '../services/bound_device_store.dart';
 import '../services/login_payload_store.dart';
+import 'get_pass_screen.dart';
 import 'profile_settings_sheet.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -135,7 +136,9 @@ class _LoginScreenState extends State<LoginScreen>
       );
 
       final deviceMessage = AuthSession.deviceMessage?.trim();
-      if (deviceMessage != null && deviceMessage.isNotEmpty) {
+      if (!AuthSession.isGetPassUser &&
+          deviceMessage != null &&
+          deviceMessage.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(deviceMessage),
@@ -147,7 +150,9 @@ class _LoginScreenState extends State<LoginScreen>
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (context) => const ProfileSettingsScreen(),
+          builder: (context) => AuthSession.isGetPassUser
+              ? const GetPassScreen()
+              : const ProfileSettingsScreen(),
         ),
         (route) => false,
       );

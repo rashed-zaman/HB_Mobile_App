@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'screens/get_pass_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_settings_sheet.dart';
 import 'services/auth_session.dart';
@@ -52,9 +53,13 @@ class _SessionGateState extends State<_SessionGate> {
     final hasToken =
         AuthSession.accessToken != null && AuthSession.accessToken!.isNotEmpty;
     setState(() {
-      _home = restored && hasToken
-          ? const ProfileSettingsScreen()
-          : const LoginScreen();
+      if (restored && hasToken) {
+        _home = AuthSession.isGetPassUser
+            ? const GetPassScreen()
+            : const ProfileSettingsScreen();
+      } else {
+        _home = const LoginScreen();
+      }
     });
   }
 

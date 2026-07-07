@@ -33,6 +33,14 @@ class AuthSession {
   static bool posSignedIn = false;
   static Map<String, dynamic>? posSignInPayload;
 
+  static bool hasRole(String role) {
+    final target = role.trim().toUpperCase();
+    if (target.isEmpty) return false;
+    return roles.any((r) => r.trim().toUpperCase() == target);
+  }
+
+  static bool get isGetPassUser => hasRole('ROLE_GET_PASS');
+
   /// Value for the `Authorization` header, e.g. `Bearer eyJ...`, or null if not logged in.
   static String? get authorizationHeader {
     final token = accessToken;
@@ -156,6 +164,11 @@ class AuthSession {
       store = storeCode.isNotEmpty && storeName.isNotEmpty
           ? '$storeCode — $storeName'
           : (storeName.isNotEmpty ? storeName : storeCode);
+    }
+
+    // Get Pass QR flow does not require POS handset registration.
+    if (isGetPassUser) {
+      deviceMessage = null;
     }
 
     posSignedIn = deviceShiftOperationsEnabled;
