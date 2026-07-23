@@ -1,7 +1,7 @@
 class ApiConfig {
   ApiConfig._();
 
-  /// API server on the LAN (e.g. machine at 192.168.7.72).
+  ///   static const String lanBaseUrl = 'http://152.42.172.45';
   static const String lanBaseUrl = 'http://192.168.7.76:8081';
 
   /// Only when API runs on the **same PC** as the Android emulator (not a remote server).
@@ -48,6 +48,14 @@ class ApiConfig {
 
   static final Uri expressBillSearch = endpoint(
     '/api/mobile/sales/pos/express/bills/search',
+  );
+
+  static final Uri getPassLookup = endpoint(
+    '/api/mobile/sales/pos/get-pass/lookup',
+  );
+
+  static final Uri getPassConfirm = endpoint(
+    '/api/mobile/sales/pos/get-pass/confirm',
   );
 
   /// GET `/api/mobile/sales/pos/express/document-numbers/next`

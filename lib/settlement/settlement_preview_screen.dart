@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/pos_settlement_dto.dart';
+import '../receipt/printer_alert.dart';
 import 'settlement_preview_widget.dart';
 import 'settlement_slip_print_service.dart';
 
@@ -50,15 +51,9 @@ class _SettlementPreviewScreenState extends State<SettlementPreviewScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _printError = e.toString();
+        _printError = PrinterAlert.messageFor(e);
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Print failed: $e'),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      await PrinterAlert.show(context, e);
     } finally {
       if (mounted) setState(() => _isPrinting = false);
     }

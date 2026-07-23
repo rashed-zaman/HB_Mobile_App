@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../models/checkout_order.dart';
 import '../models/product.dart';
+import '../utils/express_than_qty.dart';
 import 'payment_screen.dart';          // ← new
 import 'quantity_bottom_sheet.dart';
 import '../services/pos_shift_status_watcher.dart';
@@ -15,6 +16,7 @@ class CartItem {
   final String name;
   final double price;
   final String? code;
+  final String? subGroupName;
   int quantity;
 
   CartItem({
@@ -22,6 +24,7 @@ class CartItem {
     required this.name,
     required this.price,
     this.code,
+    this.subGroupName,
     this.quantity = 1,
   });
 
@@ -31,6 +34,10 @@ class CartItem {
         itemName: name,
         quantity: quantity.toDouble(),
         rate: price,
+        thanQty: computeExpressThanQty(
+          quantity: quantity.toDouble(),
+          subGroupName: subGroupName,
+        ),
       );
 }
 
@@ -259,6 +266,7 @@ class _POSScreenState extends State<POSScreen> {
           price: product.price,
           code: product.code.isEmpty ? null : product.code,
           itemId: product.itemId,
+          subGroupName: product.subGroupName,
           quantity: quantity,
         ));
       }

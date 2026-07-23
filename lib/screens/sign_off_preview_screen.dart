@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/pos_signin_dto.dart';
+import '../receipt/printer_alert.dart';
 import '../sign_in/sign_off_preview_widget.dart';
 import '../sign_in/sign_off_slip_print_service.dart';
 
@@ -38,13 +39,7 @@ class _SignOffPreviewScreenState extends State<SignOffPreviewScreen> {
       await SignOffSlipPrintService.printSignOffSlip(widget.signOff);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Print failed: $e'),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      await PrinterAlert.show(context, e);
     } finally {
       if (mounted) {
         setState(() {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/pos_signin_dto.dart';
+import '../receipt/printer_alert.dart';
 import '../sign_in/sign_in_preview_widget.dart';
 import '../sign_in/sign_in_slip_print_service.dart';
 
@@ -38,13 +39,7 @@ class _SignInPreviewScreenState extends State<SignInPreviewScreen> {
       await SignInSlipPrintService.printSignInSlip(widget.signIn);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Print failed: $e'),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      await PrinterAlert.show(context, e);
     } finally {
       if (mounted) {
         setState(() {
