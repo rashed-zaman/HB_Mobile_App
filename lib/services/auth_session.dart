@@ -13,6 +13,9 @@ class AuthSession {
   static int? employeeId;
   static List<String> roles = [];
 
+  /// True when login user may approve document type POS_B2B_SALE_BILL.
+  static bool canApprovePosB2bSaleBill = false;
+
   static String? deviceUuid;
   static bool deviceActive = false;
   static String? deviceMessage;
@@ -121,6 +124,8 @@ class AuthSession {
     roles = (json['roles'] as List<dynamic>? ?? const [])
         .map((role) => role.toString())
         .toList();
+
+    canApprovePosB2bSaleBill = json['canApprovePosB2bSaleBill'] == true;
 
     deviceUuid = json['deviceUuid'] as String?;
     deviceActive = json['deviceBound'] as bool? ??
@@ -266,6 +271,7 @@ class AuthSession {
     email = null;
     employeeId = null;
     roles = [];
+    canApprovePosB2bSaleBill = false;
     deviceUuid = null;
     deviceActive = false;
     deviceMessage = null;

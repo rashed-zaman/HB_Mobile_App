@@ -1,8 +1,8 @@
 class ApiConfig {
   ApiConfig._();
 
-  ///   static const String lanBaseUrl = 'http://152.42.172.45';
-  static const String lanBaseUrl = 'http://192.168.7.76:8081';
+  static const String lanBaseUrl = 'http://152.42.172.45';
+  ///static const String lanBaseUrl = 'http://192.168.7.76:8081';
 
   /// Only when API runs on the **same PC** as the Android emulator (not a remote server).
   static const String androidEmulatorBaseUrl = 'http://10.0.2.2:8081';
@@ -56,6 +56,25 @@ class ApiConfig {
 
   static final Uri getPassConfirm = endpoint(
     '/api/mobile/sales/pos/get-pass/confirm',
+  );
+
+  /// GET `/api/mobile/sales/pos/b2b/billing/pending-approval`
+  static final Uri b2bPendingApprovalList = endpoint(
+    '/api/mobile/sales/pos/b2b/billing/pending-approval',
+  );
+
+  /// GET `/api/mobile/sales/pos/b2b/billing/pending-approval/bills/{billId}`
+  static Uri b2bPendingApprovalBill(int billId) =>
+      endpoint('/api/mobile/sales/pos/b2b/billing/pending-approval/bills/$billId');
+
+  /// POST `/api/mobile/sales/pos/b2b/billing/pending-approval/approve/{trackingId}`
+  static Uri b2bPendingApprovalApprove(int trackingId) => endpoint(
+    '/api/mobile/sales/pos/b2b/billing/pending-approval/approve/$trackingId',
+  );
+
+  /// POST `/api/mobile/sales/pos/b2b/billing/pending-approval/reject/{trackingId}`
+  static Uri b2bPendingApprovalReject(int trackingId) => endpoint(
+    '/api/mobile/sales/pos/b2b/billing/pending-approval/reject/$trackingId',
   );
 
   /// GET `/api/mobile/sales/pos/express/document-numbers/next`

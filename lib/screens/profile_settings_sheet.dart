@@ -10,6 +10,7 @@ import '../settlement/settlement_preview_screen.dart';
 import 'bill_search_screen.dart';
 import 'login_screen.dart';
 import 'main.dart' show POSScreen;
+import 'pos_b2b_pending_approval_screen.dart';
 import 'settings_screen.dart';
 import 'sign_in_preview_screen.dart';
 import 'sign_off_preview_screen.dart';
@@ -188,6 +189,12 @@ class _ProfileSettingsContentState extends State<_ProfileSettingsContent> {
                 enabled: _operationsEnabled,
                 onTap: () => _openBillSearch(context),
               ),
+              if (AuthSession.canApprovePosB2bSaleBill)
+                _MenuTile(
+                  icon: Icons.fact_check_outlined,
+                  label: 'B2B Pending Approval',
+                  onTap: () => _openB2bPendingApproval(context),
+                ),
               const SizedBox(height: 16),
               const _SectionLabel('Cash control'),
               _MenuTile(
@@ -491,6 +498,15 @@ class _ProfileSettingsContentState extends State<_ProfileSettingsContent> {
     await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (_) => const BillSearchScreen(),
+      ),
+    );
+  }
+
+  Future<void> _openB2bPendingApproval(BuildContext context) async {
+    if (!AuthSession.canApprovePosB2bSaleBill) return;
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const PosB2bPendingApprovalScreen(),
       ),
     );
   }
