@@ -6,6 +6,8 @@ import '../models/mobile_session.dart';
 import '../models/pos_bill_response.dart';
 import '../services/auth_session.dart';
 import '../services/express_billing_service.dart';
+import '../services/sales_return_slip_service.dart';
+import '../widgets/qr_scanner_screen.dart';
 import 'invoice_preview_screen.dart';
 import '../receipt/receipt_print_service.dart';
 
@@ -99,7 +101,7 @@ class FlatDiscountSlab {
 // Data model for a confirmed payment entry
 // ─────────────────────────────────────────────────────────────────────────────
 
-enum _PaymentType { cash, mfs, card }
+enum _PaymentType { cash, mfs, card, cashReturn, exchange }
 
 /// Login `paymentMethods` provider `id` for order submit (`PosPaymentDTO.configId`).
 int? _paymentConfigIdForMethod(String methodType) {
@@ -147,6 +149,14 @@ class _PaymentEntry {
         return cardProvider?.trim().isNotEmpty == true
             ? cardProvider!.trim()
             : 'Card';
+      case _PaymentType.cashReturn:
+        return accountReference?.trim().isNotEmpty == true
+            ? 'Cash Return ($accountReference)'
+            : 'Cash Return';
+      case _PaymentType.exchange:
+        return accountReference?.trim().isNotEmpty == true
+            ? 'Exchange ($accountReference)'
+            : 'Exchange';
     }
   }
 
@@ -180,6 +190,10 @@ class _PaymentEntry {
           provider: name.isNotEmpty ? name : 'Card',
           imageUrl: match?.fullImageUrl,
         );
+      case _PaymentType.cashReturn:
+        return const _ReturnSlipLogo(kind: _PaymentType.cashReturn);
+      case _PaymentType.exchange:
+        return const _ReturnSlipLogo(kind: _PaymentType.exchange);
     }
   }
 }
@@ -340,6 +354,22 @@ class _PaymentScreenState extends State<PaymentScreen> {
           if (ref != null && ref.isNotEmpty) 'accountReference': ref,
           'amount': amount,
         };
+      case _PaymentType.cashReturn:
+        return {
+          'configId': entry.paymentConfigId ??
+              _paymentConfigIdForMethod('CASH_RETURN'),
+          'paymentMethod': 'CASH_RETURN',
+          'accountReference': entry.accountReference?.trim(),
+          'amount': amount,
+        };
+      case _PaymentType.exchange:
+        return {
+          'configId': entry.paymentConfigId ??
+              _paymentConfigIdForMethod('EXCHANGE'),
+          'paymentMethod': 'EXCHANGE',
+          'accountReference': entry.accountReference?.trim(),
+          'amount': amount,
+        };
     }
   }
 
@@ -386,7 +416,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
       final json = _paymentEntryToJson(payment);
       final configId = json['configId'];
       if (configId == null || (configId is int && configId <= 0)) {
-        return 'Payment method is missing config id. Sign in again.';
+        final method = json['paymentMethod']?.toString() ?? payment.label;
+        return '$method is missing config id. Add it in Payment Method Settings and sign in again.';
       }
     }
     final storeId = AuthSession.defaultStoreId;
@@ -524,6 +555,45 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
   }
 
+  Future<void> _showCashReturnSheet() async {
+    await _showReturnSlipSheet(_PaymentType.cashReturn);
+  }
+
+  Future<void> _showExchangeSheet() async {
+    await _showReturnSlipSheet(_PaymentType.exchange);
+  }
+
+  Future<void> _showReturnSlipSheet(_PaymentType type) async {
+    final usedRefs = _payments
+        .where((e) =>
+            (e.type == _PaymentType.cashReturn ||
+                e.type == _PaymentType.exchange) &&
+            (e.accountReference?.trim().isNotEmpty ?? false))
+        .map((e) => e.accountReference!.trim().toUpperCase())
+        .toSet();
+
+    final result = await showModalBottomSheet<_PaymentEntry>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ReturnSlipSheet(
+        paymentType: type,
+        remainingAmount: _remainingAmount,
+        alreadyUsedInBill: usedRefs,
+      ),
+    );
+    if (result != null && mounted) {
+      final ref = result.accountReference?.trim().toUpperCase() ?? '';
+      if (ref.isNotEmpty &&
+          _payments.any((e) =>
+              (e.accountReference?.trim().toUpperCase() ?? '') == ref)) {
+        _showSnack('This return slip is already added.', isError: true);
+        return;
+      }
+      setState(() => _payments.add(result));
+    }
+  }
+
   // ── Remove a confirmed payment entry ─────────────────────────────────────
   Future<void> _editPayment(int index) async {
     final entry = _payments[index];
@@ -615,6 +685,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       onTap: _showCardSheet,
                     ),
                     _PaymentMethodRow(
+                      leading: const _ReturnSlipLogo(kind: _PaymentType.cashReturn),
+                      title: 'Cash Return',
+                      onTap: _showCashReturnSheet,
+                    ),
+                    _PaymentMethodRow(
+                      leading: const _ReturnSlipLogo(kind: _PaymentType.exchange),
+                      title: 'Exchange',
+                      onTap: _showExchangeSheet,
+                    ),
+                    _PaymentMethodRow(
                       leading: _BanglaQrLogo(),
                       title: 'Bangla QR',
                       onTap: () {},
@@ -647,6 +727,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         leading: _CreditCardsLogo(),
                         title: 'Credit or debit card',
                         onTap: _showCardSheet,
+                      ),
+                      _PaymentMethodRow(
+                        leading:
+                            const _ReturnSlipLogo(kind: _PaymentType.cashReturn),
+                        title: 'Cash Return',
+                        onTap: _showCashReturnSheet,
+                      ),
+                      _PaymentMethodRow(
+                        leading:
+                            const _ReturnSlipLogo(kind: _PaymentType.exchange),
+                        title: 'Exchange',
+                        onTap: _showExchangeSheet,
                       ),
                       _PaymentMethodRow(
                         leading: _BanglaQrLogo(),
@@ -2596,6 +2688,418 @@ class _CardProviderIcon extends StatelessWidget {
           fontWeight: FontWeight.w800,
           color: Color(0xFF2563EB),
         ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cash Return / Exchange Bottom Sheet
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _ReturnSlipSheet extends StatefulWidget {
+  final _PaymentType paymentType;
+  final double remainingAmount;
+  final Set<String> alreadyUsedInBill;
+
+  const _ReturnSlipSheet({
+    required this.paymentType,
+    required this.remainingAmount,
+    required this.alreadyUsedInBill,
+  });
+
+  @override
+  State<_ReturnSlipSheet> createState() => _ReturnSlipSheetState();
+}
+
+class _ReturnSlipSheetState extends State<_ReturnSlipSheet> {
+  final _slipCtrl = TextEditingController();
+  final _amountCtrl = TextEditingController();
+  final _slipService = SalesReturnSlipService();
+
+  bool _lookingUp = false;
+  String? _lookupError;
+  double? _maxSlipAmount;
+
+  String get _paymentMethodApi =>
+      widget.paymentType == _PaymentType.cashReturn ? 'CASH_RETURN' : 'EXCHANGE';
+
+  String get _title =>
+      widget.paymentType == _PaymentType.cashReturn
+          ? 'Pay with Cash Return'
+          : 'Pay with Exchange';
+
+  double get _enteredAmount =>
+      parseMoneyInput(_amountCtrl.text) ?? 0;
+
+  bool get _isAmountValid {
+    if (_enteredAmount <= 0) return false;
+    if (_enteredAmount > widget.remainingAmount) return false;
+    if (_maxSlipAmount != null && _enteredAmount > _maxSlipAmount!) return false;
+    return true;
+  }
+
+  bool get _canConfirm =>
+      _slipCtrl.text.trim().isNotEmpty &&
+      _lookupError == null &&
+      !_lookingUp &&
+      _maxSlipAmount != null &&
+      _isAmountValid;
+
+  @override
+  void dispose() {
+    _slipCtrl.dispose();
+    _amountCtrl.dispose();
+    _slipService.close();
+    super.dispose();
+  }
+
+  Future<void> _openScanner() async {
+    final scanned = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => const QrScannerScreen(
+          title: 'Scan Return Slip',
+          hint: 'Point your camera at the return slip barcode',
+        ),
+        fullscreenDialog: true,
+      ),
+    );
+    if (!mounted || scanned == null) return;
+    final value = scanned.trim();
+    if (value.isEmpty) return;
+    _slipCtrl.text = value;
+    await _lookupSlip();
+  }
+
+  Future<void> _lookupSlip() async {
+    final slipNo = _slipCtrl.text.trim();
+    if (slipNo.isEmpty) {
+      setState(() {
+        _lookupError = 'Scan or enter slip number';
+        _maxSlipAmount = null;
+      });
+      return;
+    }
+
+    final normalized = slipNo.toUpperCase();
+    if (widget.alreadyUsedInBill.contains(normalized)) {
+      setState(() {
+        _lookupError = 'This return slip is already added on this bill';
+        _maxSlipAmount = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _lookingUp = true;
+      _lookupError = null;
+    });
+
+    try {
+      final slip = await _slipService.lookupByNumber(
+        returnNumber: slipNo,
+        paymentMethod: _paymentMethodApi,
+      );
+      if (!mounted) return;
+
+      if (!slip.usable) {
+        setState(() {
+          _lookingUp = false;
+          _lookupError = slip.message?.trim().isNotEmpty == true
+              ? slip.message
+              : 'This slip cannot be used';
+          _maxSlipAmount = null;
+        });
+        return;
+      }
+
+      final slipAmount = slip.totalReturnAmount;
+      final amount = slipAmount <= widget.remainingAmount
+          ? slipAmount
+          : widget.remainingAmount;
+
+      setState(() {
+        _lookingUp = false;
+        _lookupError = null;
+        _maxSlipAmount = slipAmount;
+        _slipCtrl.text = slip.returnNumber;
+        _amountCtrl.text = amount.toStringAsFixed(
+          amount % 1 == 0 ? 0 : 2,
+        );
+      });
+    } on SalesReturnSlipException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _lookingUp = false;
+        _lookupError = e.message;
+        _maxSlipAmount = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _lookingUp = false;
+        _lookupError = e.toString();
+        _maxSlipAmount = null;
+      });
+    }
+  }
+
+  void _confirm() {
+    if (!_canConfirm) return;
+    final methodApi = widget.paymentType == _PaymentType.cashReturn
+        ? 'CASH_RETURN'
+        : 'EXCHANGE';
+    Navigator.pop(
+      context,
+      _PaymentEntry(
+        type: widget.paymentType,
+        amount: double.parse(_enteredAmount.toStringAsFixed(2)),
+        accountReference: _slipCtrl.text.trim().toUpperCase(),
+        paymentConfigId: _paymentConfigIdForMethod(methodApi),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final keyboardInset = mediaQuery.viewInsets.bottom;
+    final bottomSafeInset = mediaQuery.padding.bottom;
+
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: SafeArea(
+        top: false,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottomSafeInset),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _title,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0D1117),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Color(0xFF6B7280),
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Remaining ৳ ${formatAmount(widget.remainingAmount, keepTwoDecimals: true)}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF6B7280),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Slip number',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF374151),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: const Color(0xFFD1D5DB)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _slipCtrl,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: const InputDecoration(
+                            border: InputBorder.none,
+                            hintText: 'SR-2026-08-0000001',
+                            hintStyle: TextStyle(
+                              color: Color(0xFFADB5BD),
+                              fontSize: 15,
+                            ),
+                          ),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0D1117),
+                          ),
+                          onChanged: (_) {
+                            if (_maxSlipAmount != null || _lookupError != null) {
+                              setState(() {
+                                _maxSlipAmount = null;
+                                _lookupError = null;
+                              });
+                            }
+                          },
+                          onSubmitted: (_) => _lookupSlip(),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Lookup',
+                        onPressed: _lookingUp ? null : _lookupSlip,
+                        icon: _lookingUp
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.search_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Scan barcode',
+                        onPressed: _lookingUp ? null : _openScanner,
+                        icon: const Icon(Icons.qr_code_scanner_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_lookupError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _lookupError!,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFFDC2626),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+                if (_maxSlipAmount != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Slip amount ৳ ${formatAmount(_maxSlipAmount!, keepTwoDecimals: true)}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF059669),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                const Text(
+                  'Amount',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF374151),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: const Color(0xFFD1D5DB)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: TextField(
+                    controller: _amountCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'[0-9.]'),
+                      ),
+                    ],
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      hintText: '0.00',
+                      hintStyle: TextStyle(
+                        color: Color(0xFFADB5BD),
+                        fontSize: 15,
+                      ),
+                    ),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF0D1117),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: _canConfirm ? _confirm : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0D1117),
+                      disabledBackgroundColor: const Color(0xFFE5E7EB),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Text(
+                      'Confirm',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: _canConfirm
+                            ? Colors.white
+                            : const Color(0xFFADB5BD),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReturnSlipLogo extends StatelessWidget {
+  final _PaymentType kind;
+
+  const _ReturnSlipLogo({required this.kind});
+
+  @override
+  Widget build(BuildContext context) {
+    final isCashReturn = kind == _PaymentType.cashReturn;
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: isCashReturn
+            ? const Color(0xFFECFDF5)
+            : const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(
+        isCashReturn
+            ? Icons.currency_exchange_rounded
+            : Icons.swap_horiz_rounded,
+        color: isCashReturn
+            ? const Color(0xFF059669)
+            : const Color(0xFF2563EB),
+        size: 22,
       ),
     );
   }

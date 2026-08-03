@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../models/get_pass_detail.dart';
 import '../services/auth_session.dart';
 import '../services/get_pass_service.dart';
+import '../widgets/qr_scanner_screen.dart';
 import 'login_screen.dart';
 
 /// Get Pass screen for QR invoice scanning and gate confirmation.
@@ -107,7 +107,10 @@ class _GetPassScreenState extends State<GetPassScreen> {
 
     final scanned = await Navigator.of(context).push<String>(
       MaterialPageRoute<String>(
-        builder: (_) => const _GetPassQrScannerScreen(),
+        builder: (_) => const QrScannerScreen(
+          title: 'Scan Invoice QR',
+          hint: 'Point your camera at the invoice QR code',
+        ),
         fullscreenDialog: true,
       ),
     );
@@ -704,110 +707,4 @@ class _GetPassScreenState extends State<GetPassScreen> {
 
 extension on String {
   String ifEmpty(String fallback) => trim().isEmpty ? fallback : this;
-}
-
-class _GetPassQrScannerScreen extends StatefulWidget {
-  const _GetPassQrScannerScreen();
-
-  @override
-  State<_GetPassQrScannerScreen> createState() => _GetPassQrScannerScreenState();
-}
-
-class _GetPassQrScannerScreenState extends State<_GetPassQrScannerScreen> {
-  final MobileScannerController _controller = MobileScannerController(
-    detectionSpeed: DetectionSpeed.noDuplicates,
-    facing: CameraFacing.back,
-  );
-
-  bool _handled = false;
-  bool _torchOn = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _onDetect(BarcodeCapture capture) {
-    if (_handled || !mounted) return;
-
-    for (final barcode in capture.barcodes) {
-      final raw = barcode.rawValue?.trim();
-      if (raw == null || raw.isEmpty) continue;
-      _handled = true;
-      Navigator.of(context).pop(raw);
-      return;
-    }
-  }
-
-  Future<void> _toggleTorch() async {
-    await _controller.toggleTorch();
-    if (!mounted) return;
-    setState(() => _torchOn = !_torchOn);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: const Text(
-          'Scan Invoice QR',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        actions: [
-          IconButton(
-            onPressed: _toggleTorch,
-            icon: Icon(_torchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded),
-            tooltip: 'Toggle flash',
-          ),
-        ],
-      ),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-          ),
-          IgnorePointer(
-            child: Center(
-              child: Container(
-                width: 260,
-                height: 260,
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.white, width: 2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                child: Text(
-                  'Point your camera at the invoice QR code',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.92),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

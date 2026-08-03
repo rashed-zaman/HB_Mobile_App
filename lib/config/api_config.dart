@@ -1,8 +1,8 @@
 class ApiConfig {
   ApiConfig._();
 
-  static const String lanBaseUrl = 'http://152.42.172.45';
-  ///static const String lanBaseUrl = 'http://192.168.7.76:8081';
+  //static const String lanBaseUrl = 'http://152.42.172.45';
+  static const String lanBaseUrl = 'http://192.168.7.76:8081';
 
   /// Only when API runs on the **same PC** as the Android emulator (not a remote server).
   static const String androidEmulatorBaseUrl = 'http://10.0.2.2:8081';
@@ -53,6 +53,20 @@ class ApiConfig {
   static final Uri getPassLookup = endpoint(
     '/api/mobile/sales/pos/get-pass/lookup',
   );
+
+  /// GET `/api/mobile/sales/pos/sales-return/slips/by-number`
+  static Uri salesReturnSlipByNumber({
+    required String returnNumber,
+    String? paymentMethod,
+  }) {
+    final params = <String, String>{
+      'returnNumber': returnNumber.trim(),
+      if (paymentMethod != null && paymentMethod.trim().isNotEmpty)
+        'paymentMethod': paymentMethod.trim(),
+    };
+    return endpoint('/api/mobile/sales/pos/sales-return/slips/by-number')
+        .replace(queryParameters: params);
+  }
 
   static final Uri getPassConfirm = endpoint(
     '/api/mobile/sales/pos/get-pass/confirm',
