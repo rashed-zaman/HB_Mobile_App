@@ -685,11 +685,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       onTap: _showCardSheet,
                     ),
                     _PaymentMethodRow(
-                      leading: const _ReturnSlipLogo(kind: _PaymentType.cashReturn),
-                      title: 'Cash Return',
-                      onTap: _showCashReturnSheet,
-                    ),
-                    _PaymentMethodRow(
                       leading: const _ReturnSlipLogo(kind: _PaymentType.exchange),
                       title: 'Exchange',
                       onTap: _showExchangeSheet,
@@ -727,12 +722,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         leading: _CreditCardsLogo(),
                         title: 'Credit or debit card',
                         onTap: _showCardSheet,
-                      ),
-                      _PaymentMethodRow(
-                        leading:
-                            const _ReturnSlipLogo(kind: _PaymentType.cashReturn),
-                        title: 'Cash Return',
-                        onTap: _showCashReturnSheet,
                       ),
                       _PaymentMethodRow(
                         leading:
