@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../models/customer.dart';
 import 'auth_session.dart';
+import 'authenticated_http_client.dart';
 
 class CustomerException implements Exception {
   const CustomerException(this.message);
@@ -34,7 +35,8 @@ class CustomerPageResult {
 }
 
 class CustomerService {
-  CustomerService({http.Client? client}) : _client = client ?? http.Client();
+  CustomerService({http.Client? client})
+      : _client = client ?? AuthenticatedHttpClient();
 
   final http.Client _client;
 
@@ -43,12 +45,11 @@ class CustomerService {
     required int size,
     String search = '',
     String? customerType,
+    int? businessUnitId,
   }) async {
-    final uri = ApiConfig.stakeholdersCustomer(
-      page: page,
-      size: size,
-      search: search,
-      customerType: customerType,
+    final uri = ApiConfig.expressCustomersSearch(
+      query: search,
+      businessUnitId: businessUnitId,
     );
 
     final headers = <String, String>{

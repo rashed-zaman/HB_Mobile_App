@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../models/pos_settlement_dto.dart';
 import 'auth_session.dart';
+import 'authenticated_http_client.dart';
 import 'bound_device_store.dart';
 import 'pos_sign_in_helper.dart' show resolvePosTerminalCode;
 import 'pos_shift_service.dart' show PosShiftStatus;
@@ -37,7 +38,7 @@ class PosSettlementSubmitResult {
 
 class PosSettlementService {
   PosSettlementService({http.Client? client})
-      : _client = client ?? http.Client();
+      : _client = client ?? AuthenticatedHttpClient();
 
   final http.Client _client;
 

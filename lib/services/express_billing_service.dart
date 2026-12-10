@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
 import 'auth_session.dart';
+import 'authenticated_http_client.dart';
 import 'bound_device_store.dart';
 import 'pos_sign_in_helper.dart' show resolvePosTerminalCode;
 
@@ -20,7 +21,8 @@ class ExpressBillingException implements Exception {
 }
 
 class ExpressBillingService {
-  ExpressBillingService({http.Client? client}) : _client = client ?? http.Client();
+  ExpressBillingService({http.Client? client})
+      : _client = client ?? AuthenticatedHttpClient();
 
   final http.Client _client;
 

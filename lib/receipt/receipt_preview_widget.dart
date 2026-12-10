@@ -25,14 +25,11 @@ class ReceiptPreviewWidget extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Center(
-              child: Text(
-                'LOGO',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0D1117),
-                ),
+            Center(
+              child: Image.asset(
+                'assets/icon/app_icon.png',
+                height: 56,
+                fit: BoxFit.contain,
               ),
             ),
             const SizedBox(height: 6),
@@ -60,19 +57,22 @@ class ReceiptPreviewWidget extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 2),
-            Center(
-              child: Text(
-                ctx.store.email,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF374151)),
+            if (ctx.store.email.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Center(
+                child: Text(
+                  ctx.store.email,
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF374151)),
+                ),
               ),
-            ),
-            Center(
-              child: Text(
-                ctx.store.phone,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF374151)),
+            ],
+            if (ctx.store.phone.isNotEmpty)
+              Center(
+                child: Text(
+                  ctx.store.phone,
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF374151)),
+                ),
               ),
-            ),
             const SizedBox(height: 10),
             _dottedLine(),
             const SizedBox(height: 10),

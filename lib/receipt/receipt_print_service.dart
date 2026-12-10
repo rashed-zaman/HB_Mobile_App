@@ -27,6 +27,13 @@ class ReceiptStoreHeader {
         ? bill!.storeName.trim()
         : AuthSession.store.trim();
 
+    final buEmail = mapping?.businessUnitEmail.trim() ?? '';
+    final buPhone = mapping?.businessUnitPhone.trim() ?? '';
+    final orgEmail = mapping?.organizationEmail.trim() ?? '';
+    final orgPhone = mapping?.organizationPhone.trim() ?? '';
+    final resolvedEmail = buEmail.isNotEmpty ? buEmail : orgEmail;
+    final resolvedPhone = buPhone.isNotEmpty ? buPhone : orgPhone;
+
     return ReceiptStoreHeader(
       businessName: org.isNotEmpty
           ? org.toUpperCase()
@@ -34,10 +41,8 @@ class ReceiptStoreHeader {
       address: outlet.isNotEmpty
           ? outlet
           : (mapping?.locationName ?? ''),
-      email: AuthSession.email?.trim().isNotEmpty == true
-          ? 'Email: ${AuthSession.email!.trim()}'
-          : 'Email: —',
-      phone: 'Tel: —',
+      email: resolvedEmail.isNotEmpty ? 'Email: $resolvedEmail' : '',
+      phone: resolvedPhone.isNotEmpty ? 'Tel: $resolvedPhone' : '',
     );
   }
 }
@@ -93,8 +98,7 @@ class ReceiptPrintService {
 
   static const termsText =
       '1. Goods once sold are not returnable unless defective.\n'
-      '2. Please check items before leaving the counter.\n'
-      '3. Keep this receipt for warranty & exchange.';
+      '2. Please check items before leaving the counter.';
 
   static String formatMoney(double value) => '৳${_money.format(value)}';
 

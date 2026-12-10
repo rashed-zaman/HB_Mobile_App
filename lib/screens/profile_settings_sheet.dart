@@ -1,14 +1,16 @@
-import 'package:flutter/material.dart';
 import 'dart:async' show unawaited;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/material.dart';
+
 import '../services/auth_session.dart';
+import '../services/session_manager.dart';
 import '../services/pos_settlement_service.dart';
 import '../services/pos_shift_status_watcher.dart';
 import '../services/pos_sign_in_helper.dart';
 import '../services/pos_shift_service.dart';
 import '../settlement/settlement_preview_screen.dart';
 import 'bill_search_screen.dart';
-import 'login_screen.dart';
 import 'main.dart' show POSScreen;
 import 'pos_b2b_pending_approval_screen.dart';
 import 'settings_screen.dart';
@@ -369,6 +371,7 @@ class _ProfileSettingsContentState extends State<_ProfileSettingsContent> {
   }
 
   Future<void> _showPosSignInDebugDialog(PosSignInDebugSnapshot snapshot) async {
+    if (!kDebugMode) return;
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -762,12 +765,7 @@ class _ProfileSettingsContentState extends State<_ProfileSettingsContent> {
   }
 
   static void _logout(BuildContext context) {
-    _maybePop(context);
-    AuthSession.clear();
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-      (_) => false,
-    );
+    SessionManager.logout();
   }
 
   static void _maybePop(BuildContext context) {

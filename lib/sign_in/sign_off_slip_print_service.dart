@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:sunmi_printer_plus/sunmi_printer_plus.dart';
 
@@ -58,6 +59,17 @@ class SignOffSlipPrintService {
     final outlet = signOff.locationName?.trim().isNotEmpty == true
         ? signOff.locationName!.trim()
         : AuthSession.outlet.trim();
+
+    try {
+      final byteData = await rootBundle.load('assets/icon/app_icon.png');
+      await SunmiPrinter.printImage(
+        byteData.buffer.asUint8List(),
+        align: SunmiPrintAlign.CENTER,
+      );
+      await SunmiPrinter.lineWrap(1);
+    } catch (_) {
+      // Continue printing text slip if logo printing fails.
+    }
 
     if (org.isNotEmpty) {
       await SunmiPrinter.printText(org, style: centerBold);

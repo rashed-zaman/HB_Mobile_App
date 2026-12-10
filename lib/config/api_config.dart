@@ -120,12 +120,13 @@ class ApiConfig {
   static Uri posSettlementById(int id) =>
       endpoint('/api/mobile/pos/settlement/$id');
 
-  /// GET `/api/mobile/accounts/stakeholders-customer?page=&size=&search=`
+  /// GET `/api/mobile/accounts/stakeholders-customer?page=&size=&search=&customerType=&businessUnitId=`
   static Uri stakeholdersCustomer({
     required int page,
     required int size,
     String search = '',
     String? customerType,
+    int? businessUnitId,
   }) {
     final params = <String, String>{
       'page': '$page',
@@ -133,10 +134,30 @@ class ApiConfig {
       if (search.isNotEmpty) 'search': search,
       if (customerType != null && customerType.isNotEmpty)
         'customerType': customerType,
+      if (businessUnitId != null && businessUnitId > 0)
+        'businessUnitId': '$businessUnitId',
     };
     return endpoint(
       '/api/mobile/accounts/stakeholders-customer',
     ).replace(queryParameters: params);
+  }
+
+  /// GET `/api/mobile/sales/pos/express/customers/search?query=&businessUnitId=`
+  ///
+  /// Returns active CASH customers scoped to the logged-in business unit
+  /// (`is_master = false`, `business_unit_id = businessUnitId`, `customer_type = 'CASH'`).
+  static Uri expressCustomersSearch({
+    String query = '',
+    int? businessUnitId,
+  }) {
+    final params = <String, String>{
+      if (query.isNotEmpty) 'query': query,
+      if (businessUnitId != null && businessUnitId > 0)
+        'businessUnitId': '$businessUnitId',
+    };
+    return endpoint(
+      '/api/mobile/sales/pos/express/customers/search',
+    ).replace(queryParameters: params.isEmpty ? null : params);
   }
 
   /// GET `/api/mobile/inventory/items?page=&size=&search=`

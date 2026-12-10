@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../models/get_pass_detail.dart';
 import 'auth_session.dart';
+import 'authenticated_http_client.dart';
 
 class GetPassException implements Exception {
   const GetPassException(this.message);
@@ -17,7 +18,8 @@ class GetPassException implements Exception {
 }
 
 class GetPassService {
-  GetPassService({http.Client? client}) : _client = client ?? http.Client();
+  GetPassService({http.Client? client})
+      : _client = client ?? AuthenticatedHttpClient();
 
   final http.Client _client;
 

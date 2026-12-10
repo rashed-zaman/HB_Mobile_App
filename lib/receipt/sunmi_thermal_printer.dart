@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:sunmi_printer_plus/sunmi_printer_plus.dart';
 
 import 'receipt_print_service.dart';
@@ -39,13 +40,26 @@ class SunmiThermalPrinter {
     final small = SunmiTextStyle(fontSize: 20);
     final smallBold = SunmiTextStyle(fontSize: 20, bold: true);
 
-    await SunmiPrinter.printText('LOGO', style: centerBold);
+    try {
+      final byteData = await rootBundle.load('assets/icon/app_icon.png');
+      await SunmiPrinter.printImage(
+        byteData.buffer.asUint8List(),
+        align: SunmiPrintAlign.CENTER,
+      );
+      await SunmiPrinter.lineWrap(1);
+    } catch (_) {
+      // Continue printing text receipt if logo printing fails.
+    }
     await SunmiPrinter.printText(ctx.store.businessName, style: centerBold);
     if (ctx.store.address.isNotEmpty) {
       await SunmiPrinter.printText(ctx.store.address, style: center);
     }
-    await SunmiPrinter.printText(ctx.store.email, style: center);
-    await SunmiPrinter.printText(ctx.store.phone, style: center);
+    if (ctx.store.email.isNotEmpty) {
+      await SunmiPrinter.printText(ctx.store.email, style: center);
+    }
+    if (ctx.store.phone.isNotEmpty) {
+      await SunmiPrinter.printText(ctx.store.phone, style: center);
+    }
 
     await _dottedLine();
     await SunmiPrinter.lineWrap(1);

@@ -79,6 +79,9 @@ class AuthSession {
   /// Default organization from login org mapping (category filters).
   static int? get defaultOrganizationId => defaultOrgMapping?.organizationId;
 
+  /// Default business unit from login org mapping (customer filters).
+  static int? get defaultBusinessUnitId => defaultOrgMapping?.businessUnitId;
+
   /// Default location from login org mapping.
   static int? get defaultLocationId => defaultOrgMapping?.locationId;
 

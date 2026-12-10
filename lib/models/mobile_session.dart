@@ -5,8 +5,12 @@ class EmployeeOrgMapping {
   const EmployeeOrgMapping({
     required this.organizationId,
     required this.organizationName,
+    this.organizationEmail = '',
+    this.organizationPhone = '',
     required this.businessUnitId,
     required this.businessUnitName,
+    this.businessUnitEmail = '',
+    this.businessUnitPhone = '',
     required this.locationId,
     required this.locationCode,
     required this.locationName,
@@ -19,8 +23,12 @@ class EmployeeOrgMapping {
 
   final int organizationId;
   final String organizationName;
+  final String organizationEmail;
+  final String organizationPhone;
   final int businessUnitId;
   final String businessUnitName;
+  final String businessUnitEmail;
+  final String businessUnitPhone;
   final int locationId;
   final String locationCode;
   final String locationName;
@@ -34,8 +42,12 @@ class EmployeeOrgMapping {
     return EmployeeOrgMapping(
       organizationId: json['organizationId'] as int? ?? 0,
       organizationName: json['organizationName'] as String? ?? '',
+      organizationEmail: (json['organizationEmail'] as String? ?? '').trim(),
+      organizationPhone: (json['organizationPhone'] as String? ?? '').trim(),
       businessUnitId: json['businessUnitId'] as int? ?? 0,
       businessUnitName: json['businessUnitName'] as String? ?? '',
+      businessUnitEmail: (json['businessUnitEmail'] as String? ?? '').trim(),
+      businessUnitPhone: (json['businessUnitPhone'] as String? ?? '').trim(),
       locationId: json['locationId'] as int? ?? 0,
       locationCode: json['locationCode'] as String? ?? '',
       locationName: json['locationName'] as String? ?? '',

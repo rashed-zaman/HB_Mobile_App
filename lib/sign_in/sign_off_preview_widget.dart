@@ -74,29 +74,47 @@ class SignOffPreviewWidget extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
               child: Column(
                 children: [
-                  if (org.isNotEmpty)
-                    Text(
-                      org.toUpperCase(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: _ink,
-                        letterSpacing: 0.5,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/icon/app_icon.png',
+                        height: 52,
+                        width: 52,
+                        fit: BoxFit.contain,
                       ),
-                    ),
-                  if (outlet.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      outlet,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: _muted,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (org.isNotEmpty)
+                              Text(
+                                org.toUpperCase(),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: _ink,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            if (outlet.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                outlet,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: _muted,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                   const SizedBox(height: 16),
                   const Text(
                     'POS SHIFT SIGN-OFF',

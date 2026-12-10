@@ -275,6 +275,23 @@ class _POSScreenState extends State<POSScreen> {
 
   void _removeItem(int index) {
     setState(() {
+      if (index >= 0 && index < _cartItems.length) {
+        _cartItems.removeAt(index);
+      }
+    });
+  }
+
+  void _incrementItem(int index) {
+    setState(() {
+      if (index >= 0 && index < _cartItems.length) {
+        _cartItems[index].quantity++;
+      }
+    });
+  }
+
+  void _decrementItem(int index) {
+    setState(() {
+      if (index < 0 || index >= _cartItems.length) return;
       if (_cartItems[index].quantity > 1) {
         _cartItems[index].quantity--;
       } else {
@@ -482,6 +499,8 @@ class _POSScreenState extends State<POSScreen> {
                             : _CartList(
                                 items: _cartItems,
                                 onRemove: _removeItem,
+                                onIncrement: _incrementItem,
+                                onDecrement: _decrementItem,
                                 onTapItem: _editCartItemQuantity,
                               ),
                         const SizedBox(height: 120),
@@ -929,11 +948,15 @@ class _EmptyState extends StatelessWidget {
 class _CartList extends StatelessWidget {
   final List<CartItem> items;
   final ValueChanged<int> onRemove;
+  final ValueChanged<int> onIncrement;
+  final ValueChanged<int> onDecrement;
   final ValueChanged<int> onTapItem;
 
   const _CartList({
     required this.items,
     required this.onRemove,
+    required this.onIncrement,
+    required this.onDecrement,
     required this.onTapItem,
   });
 
@@ -1008,21 +1031,64 @@ class _CartList extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF2F3F5),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                'Qty: ${item.quantity.toString().padLeft(2, '0')}',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF555B65),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFFE0E2E6),
                                 ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkWell(
+                                    onTap: () => onDecrement(i),
+                                    borderRadius: const BorderRadius.horizontal(
+                                      left: Radius.circular(14),
+                                    ),
+                                    child: const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      child: Icon(
+                                        Icons.remove,
+                                        size: 14,
+                                        color: Color(0xFF202124),
+                                      ),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    child: Text(
+                                      '${item.quantity}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF202124),
+                                      ),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    onTap: () => onIncrement(i),
+                                    borderRadius: const BorderRadius.horizontal(
+                                      right: Radius.circular(14),
+                                    ),
+                                    child: const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      child: Icon(
+                                        Icons.add,
+                                        size: 14,
+                                        color: Color(0xFF202124),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],

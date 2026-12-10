@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/customer.dart';
+import '../services/auth_session.dart';
 import '../services/customer_service.dart';
 
 export '../models/customer.dart';
@@ -84,6 +85,8 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
         page: page,
         size: _pageSize,
         search: query,
+        customerType: 'CASH',
+        businessUnitId: AuthSession.defaultBusinessUnitId,
       );
       if (!mounted) return;
       setState(() {

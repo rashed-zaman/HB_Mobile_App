@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
 import 'auth_session.dart';
+import 'authenticated_http_client.dart';
 
 class PosShiftException implements Exception {
   const PosShiftException(this.message, {this.debug});
@@ -166,7 +167,8 @@ class PosShiftSignInResult {
 }
 
 class PosShiftService {
-  PosShiftService({http.Client? client}) : _client = client ?? http.Client();
+  PosShiftService({http.Client? client})
+      : _client = client ?? AuthenticatedHttpClient();
 
   final http.Client _client;
 

@@ -29,6 +29,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _showPosSignInDebugDialog(PosSignInDebugSnapshot snapshot) async {
+    if (!kDebugMode) return;
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(

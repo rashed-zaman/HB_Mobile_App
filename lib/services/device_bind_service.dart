@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../models/bound_device_data.dart';
 import 'auth_session.dart';
+import 'authenticated_http_client.dart';
 
 class DeviceBindException implements Exception {
   const DeviceBindException(this.message, {this.debug});
@@ -88,7 +89,8 @@ class DeviceBindDebugSnapshot {
 }
 
 class DeviceBindService {
-  DeviceBindService({http.Client? client}) : _client = client ?? http.Client();
+  DeviceBindService({http.Client? client})
+      : _client = client ?? AuthenticatedHttpClient();
 
   final http.Client _client;
 

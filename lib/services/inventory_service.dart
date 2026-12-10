@@ -8,6 +8,7 @@ import '../config/api_config.dart';
 import '../models/item_category_option.dart';
 import '../models/product.dart';
 import 'auth_session.dart';
+import 'authenticated_http_client.dart';
 import 'bound_device_store.dart';
 import 'pos_sign_in_helper.dart' show resolvePosTerminalCode;
 
@@ -37,7 +38,8 @@ class InventoryPageResult {
 }
 
 class InventoryService {
-  InventoryService({http.Client? client}) : _client = client ?? http.Client();
+  InventoryService({http.Client? client})
+      : _client = client ?? AuthenticatedHttpClient();
 
   final http.Client _client;
 

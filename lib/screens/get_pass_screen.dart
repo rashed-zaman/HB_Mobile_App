@@ -3,10 +3,9 @@ import 'package:flutter/services.dart';
 
 import '../models/get_pass_detail.dart';
 import '../services/auth_session.dart';
+import '../services/session_manager.dart';
 import '../services/get_pass_service.dart';
 import '../widgets/qr_scanner_screen.dart';
-import 'login_screen.dart';
-
 /// Get Pass screen for QR invoice scanning and gate confirmation.
 ///
 /// POS device registration is **not** required — users with
@@ -206,11 +205,7 @@ class _GetPassScreenState extends State<GetPassScreen> {
   }
 
   void _logout() {
-    AuthSession.clear();
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-      (_) => false,
-    );
+    SessionManager.logout();
   }
 
   String _fmtQty(double? value) {

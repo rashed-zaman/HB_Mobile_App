@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -8,45 +7,19 @@ const _channel = MethodChannel('com.example.hb_sales/device_id');
 
 Map<String, dynamic>? _memoryLoginPayload;
 
-/// Saves the full login API response for later app operations.
+/// Saves the full login API response in memory only for the current app run.
+///
+/// For security, login tokens are not persisted across app restarts; closing
+/// the app destroys the session and requires a fresh login.
 Future<void> saveLoginPayload(Map<String, dynamic> payload) async {
   _memoryLoginPayload = Map<String, dynamic>.from(payload);
-  final encoded = jsonEncode(_memoryLoginPayload);
-
-  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-    try {
-      await _channel.invokeMethod<void>('setLoginPayload', encoded);
-    } on PlatformException {
-      // Memory cache still updated.
-    } on MissingPluginException {
-      // Memory cache still updated.
-    }
-  }
 }
 
-/// Returns the last saved login API response, or null if none stored.
+/// Returns the in-memory login API response for the current app run, or null.
 Future<Map<String, dynamic>?> getStoredLoginPayload() async {
   if (_memoryLoginPayload != null) {
     return Map<String, dynamic>.from(_memoryLoginPayload!);
   }
-
-  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-    try {
-      final raw = await _channel.invokeMethod<String>('getLoginPayload');
-      if (raw != null && raw.trim().isNotEmpty) {
-        final decoded = jsonDecode(raw);
-        if (decoded is Map<String, dynamic>) {
-          _memoryLoginPayload = decoded;
-          return Map<String, dynamic>.from(decoded);
-        }
-      }
-    } on PlatformException {
-      // Fall through.
-    } on MissingPluginException {
-      // Fall through.
-    }
-  }
-
   return null;
 }
 

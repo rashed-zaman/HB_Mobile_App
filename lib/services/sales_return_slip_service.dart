@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../models/sales_return_slip.dart';
 import 'auth_session.dart';
+import 'authenticated_http_client.dart';
 
 class SalesReturnSlipException implements Exception {
   const SalesReturnSlipException(this.message);
@@ -16,7 +17,8 @@ class SalesReturnSlipException implements Exception {
 }
 
 class SalesReturnSlipService {
-  SalesReturnSlipService({http.Client? client}) : _client = client ?? http.Client();
+  SalesReturnSlipService({http.Client? client})
+      : _client = client ?? AuthenticatedHttpClient();
 
   final http.Client _client;
 

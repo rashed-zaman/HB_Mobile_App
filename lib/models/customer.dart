@@ -13,7 +13,7 @@ class Customer {
 
   factory Customer.fromStakeholderJson(Map<String, dynamic> json) {
     return Customer(
-      id: _nullableInt(json['id']),
+      id: _nullableInt(json['id'] ?? json['customerId']),
       name: _firstNonEmpty([
         json['businessName'],
         json['customerName'],

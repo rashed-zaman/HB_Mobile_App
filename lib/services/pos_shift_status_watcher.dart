@@ -108,6 +108,15 @@ class PosShiftStatusWatcher extends ChangeNotifier {
     _pollTimer = null;
   }
 
+  /// Stops polling and clears cached shift status (called on logout / expiry).
+  void reset() {
+    _stopPolling();
+    _status = null;
+    _pendingAcceptanceNotification = false;
+    _isRefreshing = false;
+    notifyListeners();
+  }
+
   void disposeWatcher() {
     _stopPolling();
     _shiftService.close();

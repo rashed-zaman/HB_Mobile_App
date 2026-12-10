@@ -7,6 +7,7 @@ import '../config/api_config.dart';
 import '../models/pos_b2b_pending_approval_item.dart';
 import '../models/pos_bill_response.dart';
 import 'auth_session.dart';
+import 'authenticated_http_client.dart';
 
 class PosB2bPendingApprovalException implements Exception {
   const PosB2bPendingApprovalException(this.message);
@@ -19,7 +20,7 @@ class PosB2bPendingApprovalException implements Exception {
 
 class PosB2bPendingApprovalService {
   PosB2bPendingApprovalService({http.Client? client})
-      : _client = client ?? http.Client();
+      : _client = client ?? AuthenticatedHttpClient();
 
   final http.Client _client;
 
