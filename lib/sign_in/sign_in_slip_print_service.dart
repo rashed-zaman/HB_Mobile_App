@@ -1,11 +1,11 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:sunmi_printer_plus/sunmi_printer_plus.dart';
 
 import '../models/pos_signin_dto.dart';
+import '../receipt/thermal_logo_helper.dart';
 import '../services/auth_session.dart';
 
 /// SUNMI 80mm thermal output for a POS shift sign-in slip.
@@ -59,16 +59,7 @@ class SignInSlipPrintService {
         ? signIn.locationName!.trim()
         : AuthSession.outlet.trim();
 
-    try {
-      final byteData = await rootBundle.load('assets/icon/app_icon.png');
-      await SunmiPrinter.printImage(
-        byteData.buffer.asUint8List(),
-        align: SunmiPrintAlign.CENTER,
-      );
-      await SunmiPrinter.lineWrap(1);
-    } catch (_) {
-      // Continue printing text slip if logo printing fails.
-    }
+    await ThermalLogoHelper.printCenteredLogo();
 
     if (org.isNotEmpty) {
       await SunmiPrinter.printText(org, style: centerBold);

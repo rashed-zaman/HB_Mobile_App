@@ -14,7 +14,7 @@ import '../models/product.dart';
 Future<int?> showQuantitySheet(
   BuildContext context, {
   required Product product,
-  int initialQuantity = 1,
+  int? initialQuantity,
   String actionText = 'Add item',
   String? detailsText,
 }) {
@@ -36,12 +36,12 @@ Future<int?> showQuantitySheet(
 
 class _QuantitySheet extends StatefulWidget {
   final Product product;
-  final int initialQuantity;
+  final int? initialQuantity;
   final String actionText;
   final String? detailsText;
   const _QuantitySheet({
     required this.product,
-    required this.initialQuantity,
+    this.initialQuantity,
     required this.actionText,
     this.detailsText,
   });
@@ -51,13 +51,13 @@ class _QuantitySheet extends StatefulWidget {
 }
 
 class _QuantitySheetState extends State<_QuantitySheet> {
-  late String _raw; // always non-empty
+  late String _raw;
 
   @override
   void initState() {
     super.initState();
-    final sanitized = widget.initialQuantity < 1 ? 1 : widget.initialQuantity;
-    _raw = sanitized.toString();
+    final initial = widget.initialQuantity;
+    _raw = (initial != null && initial > 0) ? initial.toString() : '';
   }
 
   // ── helpers ────────────────────────────────────────────────────────────────
@@ -76,7 +76,7 @@ class _QuantitySheetState extends State<_QuantitySheet> {
 
   void _append(String digit) {
     setState(() {
-      if (_raw == '0') {
+      if (_raw.isEmpty || _raw == '0') {
         _raw = digit;
       } else {
         final next = _raw + digit;
@@ -89,7 +89,7 @@ class _QuantitySheetState extends State<_QuantitySheet> {
   void _backspace() {
     setState(() {
       if (_raw.length <= 1) {
-        _raw = '0';
+        _raw = '';
       } else {
         _raw = _raw.substring(0, _raw.length - 1);
       }
@@ -104,10 +104,10 @@ class _QuantitySheetState extends State<_QuantitySheet> {
 
   void _decrement() {
     final next = _qty - 1;
-    setState(() => _raw = next < 0 ? '0' : next.toString());
+    setState(() => _raw = next <= 0 ? '' : next.toString());
   }
 
-  void _clear() => setState(() => _raw = '0');
+  void _clear() => setState(() => _raw = '');
 
   void _submit() {
     if (_qty <= 0 || _stockValidationError != null) return;

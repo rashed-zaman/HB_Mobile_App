@@ -188,16 +188,17 @@ class ReceiptPreviewWidget extends StatelessWidget {
                 child: Column(
                   children: [
                     Container(
-                      width: 180,
-                      height: 48,
+                      width: 112,
+                      height: 112,
                       decoration: BoxDecoration(
                         border: Border.all(color: const Color(0xFFE5E7EB)),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       alignment: Alignment.center,
                       child: const Icon(
-                        Icons.barcode_reader,
-                        size: 36,
-                        color: Color(0xFF9CA3AF),
+                        Icons.qr_code_2_rounded,
+                        size: 88,
+                        color: Color(0xFF1F2937),
                       ),
                     ),
                     const SizedBox(height: 4),

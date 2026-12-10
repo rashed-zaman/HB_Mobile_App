@@ -1,10 +1,10 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:sunmi_printer_plus/sunmi_printer_plus.dart';
 
 import 'receipt_print_service.dart';
+import 'thermal_logo_helper.dart';
 
 /// Direct 80mm (3-inch) thermal print on SUNMI built-in printer — no system dialog.
 class SunmiThermalPrinter {
@@ -40,16 +40,7 @@ class SunmiThermalPrinter {
     final small = SunmiTextStyle(fontSize: 20);
     final smallBold = SunmiTextStyle(fontSize: 20, bold: true);
 
-    try {
-      final byteData = await rootBundle.load('assets/icon/app_icon.png');
-      await SunmiPrinter.printImage(
-        byteData.buffer.asUint8List(),
-        align: SunmiPrintAlign.CENTER,
-      );
-      await SunmiPrinter.lineWrap(1);
-    } catch (_) {
-      // Continue printing text receipt if logo printing fails.
-    }
+    await ThermalLogoHelper.printCenteredLogo();
     await SunmiPrinter.printText(ctx.store.businessName, style: centerBold);
     if (ctx.store.address.isNotEmpty) {
       await SunmiPrinter.printText(ctx.store.address, style: center);
@@ -212,14 +203,17 @@ class SunmiThermalPrinter {
 
     if (barcodeData.isNotEmpty) {
       await SunmiPrinter.lineWrap(2);
-      await SunmiPrinter.printBarCode(
+      await SunmiPrinter.printQRCode(
         barcodeData,
-        style: SunmiBarcodeStyle(
-          type: SunmiBarcodeType.CODE128,
+        style: SunmiQrcodeStyle(
+          qrcodeSize: 6,
+          errorLevel: SunmiQrcodeLevel.LEVEL_M,
           align: SunmiPrintAlign.CENTER,
-          height: 90,
-          textPos: SunmiBarcodeTextPos.NO_TEXT,
         ),
+      );
+      await SunmiPrinter.printText(
+        barcodeData,
+        style: small.copyWith(align: SunmiPrintAlign.CENTER),
       );
     }
 
